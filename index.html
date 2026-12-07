@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Inckam BD - Task & Earning</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f4f1f5; color: #222; padding-bottom: 80px; }
+    .header { background: linear-gradient(135deg, #8e0e4b, #c2185b); color: #fff; padding: 18px 16px; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; box-shadow: 0 4px 12px rgba(142,14,75,0.25); }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+    .balance-card { background: #fff; color: #222; margin-top: 14px; padding: 16px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .balance-card .amt { font-size: 26px; font-weight: 800; color: #8e0e4b; }
+    .balance-card .lbl { font-size: 12px; color: #666; }
+    .container { padding: 16px; max-width: 480px; margin: auto; }
+    .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .card h2 { font-size: 16px; color: #8e0e4b; margin-bottom: 12px; border-bottom: 1px solid #f0e6eb; padding-bottom: 8px; }
+    input, select { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 10px; font-size: 14px; outline: none; }
+    input:focus, select:focus { border-color: #c2185b; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: linear-gradient(135deg, #8e0e4b, #c2185b); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn:active { opacity: 0.85; }
+    .btn-outline { background: #fff; color: #8e0e4b; border: 1.5px solid #8e0e4b; margin-top: 8px; }
+    .task-item { border: 1px solid #eee; border-radius: 10px; padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .task-info h3 { font-size: 15px; margin-bottom: 4px; }
+    .task-info span { font-size: 13px; color: #0a8754; font-weight: 700; }
+    .task-btn { padding: 8px 14px; background: #8e0e4b; color: #fff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: flex; border-top: 1px solid #e5dce0; padding: 8px 0; z-index: 99; }
+    .nav button { flex: 1; background: none; border: none; font-size: 12px; color: #666; font-weight: 600; cursor: pointer; padding: 6px; }
+    .nav button.active { color: #8e0e4b; font-weight: 800; }
+    .hidden { display: none !important; }
+    .status-badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; background: #fff3cd; color: #856404; }
+    .status-approved { background: #d4edda; color: #155724; }
+    .msg { font-size: 13px; margin-top: 8px; text-align: center; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SECTION (LOGIN / REGISTER) -->
+  <div id="auth-screen" class="container" style="margin-top: 30px;">
+    <div class="card">
+      <h2 id="auth-title" style="text-align:center; font-size:20px;">নতুন অ্যাকাউন্ট খুলুন</h2>
+      <div id="reg-fields">
+        <input type="text" id="full-name" placeholder="আপনার পূর্ণ নাম" />
+        <input type="tel" id="phone" placeholder="মোবাইল নম্বর (যেমন: 017XXXXXXXX)" />
+        <input type="text" id="ref-by" placeholder="রেফার কোড (ঐচ্ছিক)" />
+      </div>
+      <input type="email" id="email" placeholder="ইমেইল ঠিকানা" />
+      <input type="password" id="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" />
+      <button class="btn" id="auth-submit" onclick="handleAuth()">রেজিস্ট্রেশন করুন</button>
+      <button class="btn btn-outline" id="auth-toggle" onclick="toggleAuthMode()">আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন</button>
+      <p id="auth-msg" class="msg"></p>
+    </div>
+  </div>
+
+  <!-- MAIN APP SECTION -->
+  <div id="app-screen" class="hidden">
+    <div class="header">
+      <h1 id="user-greeting">স্বাগতম!</h1>
+      <p id="user-plan">প্ল্যান: Free | রেফার কোড: -</p>
+      <div class="balance-card">
+        <div>
+          <div class="lbl">বর্তমান ব্যালেন্স</div>
+          <div class="amt">৳ <span id="user-balance">0</span></div>
+        </div>
+        <div style="text-align:right;">
+          <div class="lbl">মোট আয়</div>
+          <div style="font-size:16px; font-weight:700; color:#0a8754;">৳ <span id="user-earned">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <!-- HOME TAB -->
+      <div id="tab-home">
+        <div class="card">
+          <h2>নোটিশ বোর্ড</h2>
+          <p style="font-size:13px; line-height:1.6; color:#444;">
+            প্রতিদিনের টাস্ক সঠিকভাবে সম্পন্ন করুন। কোনো বোনাস ছাড়াই সরাসরি কাজের মাধ্যমে আয় করুন। ডিপোজিট বা উইথড্র রিকোয়েস্ট দেওয়ার পর অ্যাডমিন যাচাই করে ব্যালেন্স আপডেট করবেন।
+          </p>
+        </div>
+        <div class="card">
+          <h2>সাম্প্রতিক লেনদেন</h2>
+          <div id="tx-history"><p style="font-size:13px; color:#777;">কোনো লেনদেন পাওয়া যায়নি।</p></div>
+        </div>
+      </div>
+
+      <!-- TASKS TAB -->
+      <div id="tab-tasks" class="hidden">
+        <div class="card">
+          <h2>আজকের টাস্কসমূহ</h2>
+          <div id="task-list"><p style="font-size:13px; color:#777;">টাস্ক লোড হচ্ছে...</p></div>
+        </div>
+      </div>
+
+      <!-- WALLET TAB -->
+      <div id="tab-wallet" class="hidden">
+        <div class="card">
+          <h2>ডিপোজিট / প্যাকেজ ক্রয়</h2>
+          <select id="dep-method">
+            <option value="bKash">বিকাশ (bKash)</option>
+            <option value="Nagad">নগদ (Nagad)</option>
+            <option value="Rocket">রকেট (Rocket)</option>
+          </select>
+          <input type="number" id="dep-amount" placeholder="টাকার পরিমাণ (৳)" />
+          <input type="text" id="dep-trx" placeholder="Transaction ID (TrxID)" />
+          <button class="btn" onclick="submitTransaction('deposit')">ডিপোজিট রিকোয়েস্ট পাঠান</button>
+        </div>
+
+        <div class="card">
+          <h2>টাকা উত্তোলন (Withdraw)</h2>
+          <select id="wd-method">
+            <option value="bKash">বিকাশ (bKash)</option>
+            <option value="Nagad">নগদ (Nagad)</option>
+            <option value="Rocket">রকেট (Rocket)</option>
+          </select>
+          <input type="tel" id="wd-number" placeholder="আপনার ওয়ালেট নম্বর" />
+          <input type="number" id="wd-amount" placeholder="উত্তোলনের পরিমাণ (৳)" />
+          <button class="btn" onclick="submitTransaction('withdraw')">উইথড্র রিকোয়েস্ট পাঠান</button>
+        </div>
+      </div>
+
+      <!-- PROFILE TAB -->
+      <div id="tab-profile" class="hidden">
+        <div class="card">
+          <h2>ওয়ালেট সেটিংস সেভ করুন</h2>
+          <select id="prof-method">
+            <option value="bKash">বিকাশ</option>
+            <option value="Nagad">নগদ</option>
+            <option value="Rocket">রকেট</option>
+          </select>
+          <input type="tel" id="prof-wallet" placeholder="পেমেন্ট রিসিভ নম্বর" />
+          <button class="btn" onclick="saveWallet()">ওয়ালেট সেভ করুন</button>
+          <button class="btn btn-outline" onclick="logoutUser()">লগআউট করুন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="nav">
+      <button class="active" onclick="switchTab('home', this)">হোম</button>
+      <button onclick="switchTab('tasks', this)">টাস্ক</button>
+      <button onclick="switchTab('wallet', this)">ওয়ালেট</button>
+      <button onclick="switchTab('profile', this)">প্রোফাইল</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://nvuysyajuymtllhftzdi.supabase.co';
+    const SUPABASE_KEY = 'YOUR_SUPABASE_PUBLISHABLE_KEY_HERE';
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let isRegister = true;
+    let currentUser = null;
+    let currentProfile = null;
+
+    function toggleAuthMode() {
+      isRegister = !isRegister;
+      document.getElementById('auth-title').innerText = isRegister ? 'নতুন অ্যাকাউন্ট খুলুন' : 'লগইন করুন';
+      document.getElementById('auth-submit').innerText = isRegister ? 'রেজিস্ট্রেশন করুন' : 'লগইন করুন';
+      document.getElementById('auth-toggle').innerText = isRegister ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন' : 'নতুন অ্যাকাউন্ট খুলুন';
+      document.getElementById('reg-fields').classList.toggle('hidden', !isRegister);
+      document.getElementById('auth-msg').innerText = '';
+    }
+
+    async function handleAuth() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      const msg = document.getElementById('auth-msg');
+      msg.style.color = '#8e0e4b';
+      msg.innerText = 'অপেক্ষা করুন...';
+
+      if (isRegister) {
+        const fullName = document.getElementById('full-name').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const refBy = document.getElementById('ref-by').value.trim();
+        if (!fullName || !phone || !email || !password) {
+          msg.innerText = 'সব ঘর সঠিকভাবে পূরণ করুন।'; return;
+        }
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) { msg.innerText = error.message; return; }
+
+        if (data.user) {
+          const myRef = 'REF' + Math.floor(10000 + Math.random() * 90000);
+          await supabase.from('profiles').insert([{
+            id: data.user.id,
+            full_name: fullName,
+            phone: phone,
+            referral_code: myRef,
+            referred_by: refBy || null,
+            balance: 0,
+            total_earned: 0
+          }]);
+          loadDashboard(data.user);
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) { msg.innerText = 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে।'; return; }
+        loadDashboard(data.user);
+      }
+    }
+
+    async function loadDashboard(user) {
+      currentUser = user;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+
+      const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+      if (profile) {
+        currentProfile = profile;
+        document.getElementById('user-greeting').innerText = 'স্বাগতম, ' + (profile.full_name || 'User');
+        document.getElementById('user-plan').innerText = `প্ল্যান: ${profile.active_plan} | রেফার কোড: ${profile.referral_code || '-'}`;
+        document.getElementById('user-balance').innerText = profile.balance || 0;
+        document.getElementById('user-earned').innerText = profile.total_earned || 0;
+        if (profile.wallet_method) document.getElementById('prof-method').value = profile.wallet_method;
+        if (profile.wallet_number) {
+          document.getElementById('prof-wallet').value = profile.wallet_number;
+          document.getElementById('wd-number').value = profile.wallet_number;
+        }
+      }
+      loadTasks();
+      loadTransactions();
+    }
+
+    async function loadTasks() {
+      const { data: tasks } = await supabase.from('tasks').select('*').order('id', { ascending: false });
+      const box = document.getElementById('task-list');
+      if (!tasks || tasks.length === 0) {
+        box.innerHTML = '<p style="font-size:13px; color:#777;">বর্তমানে কোনো টাস্ক নেই।</p>';
+        return;
+      }
+      box.innerHTML = tasks.map(t => `
+        <div class="task-item">
+          <div class="task-info">
+            <h3>${t.title}</h3>
+            <span>আয়: ৳ ${t.reward}</span>
+          </div>
+          <button class="task-btn" onclick="completeTask(${t.id}, ${t.reward}, '${t.link || ''}')">কাজ করুন</button>
+        </div>
+      `).join('');
+    }
+
+    async function completeTask(taskId, reward, link) {
+      if (link) window.open(link, '_blank');
+      const newBal = Number(currentProfile.balance || 0) + Number(reward);
+      const newEarn = Number(currentProfile.total_earned || 0) + Number(reward);
+      await supabase.from('profiles').update({ balance: newBal, total_earned: newEarn }).eq('id', currentUser.id);
+      alert(`অভিনন্দন! আপনার ব্যালেন্সে ৳${reward} যুক্ত হয়েছে।`);
+      loadDashboard(currentUser);
+    }
+
+    async function submitTransaction(type) {
+      const isDep = type === 'deposit';
+      const method = document.getElementById(isDep ? 'dep-method' : 'wd-method').value;
+      const amount = Number(document.getElementById(isDep ? 'dep-amount' : 'wd-amount').value);
+      const trx = isDep ? document.getElementById('dep-trx').value.trim() : '';
+      const acc = isDep ? '' : document.getElementById('wd-number').value.trim();
+
+      if (!amount || amount <= 0) { alert('সঠিক টাকার পরিমাণ দিন।'); return; }
+      if (!isDep && amount > Number(currentProfile.balance || 0)) { alert('পর্যাপ্ত ব্যালেন্স নেই!'); return; }
+
+      await supabase.from('transactions').insert([{
+        user_id: currentUser.id,
+        type: type,
+        amount: amount,
+        method: method,
+        account_number: acc,
+        trx_id: trx,
+        status: 'pending'
+      }]);
+
+      if (!isDep) {
+        const remBal = Number(currentProfile.balance) - amount;
+        await supabase.from('profiles').update({ balance: remBal }).eq('id', currentUser.id);
+      }
+
+      alert('আপনার রিকোয়েস্ট সফলভাবে জমা হয়েছে!');
+      loadDashboard(currentUser);
+    }
+
+    async function loadTransactions() {
+      const { data: txs } = await supabase.from('transactions').select('*').eq('user_id', currentUser.id).order('id', { ascending: false }).limit(10);
+      const box = document.getElementById('tx-history');
+      if (!txs || txs.length === 0) return;
+      box.innerHTML = txs.map(tx => `
+        <div class="task-item">
+          <div>
+            <strong>${tx.type === 'deposit' ? 'ডিপোজিট' : 'উইথড্র'} (${tx.method})</strong><br/>
+            <span style="font-size:12px; color:#555;">৳ ${tx.amount}</span>
+          </div>
+          <span class="status-badge ${tx.status === 'approved' ? 'status-approved' : ''}">${tx.status}</span>
+        </div>
+      `).join('');
+    }
+
+    async function saveWallet() {
+      const method = document.getElementById('prof-method').value;
+      const number = document.getElementById('prof-wallet').value.trim();
+      await supabase.from('profiles').update({ wallet_method: method, wallet_number: number }).eq('id', currentUser.id);
+      alert('ওয়ালেট তথ্য সেভ হয়েছে!');
+    }
+
+    async function logoutUser() {
+      await supabase.auth.signOut();
+      location.reload();
+    }
+
+    function switchTab(tabName, btn) {
+      ['home', 'tasks', 'wallet', 'profile'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) loadDashboard(session.user);
+    });
+  </script>
+</body>
+</html>
