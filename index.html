@@ -61,12 +61,26 @@
         <div style="text-align:right;">
           <div class="lbl" id="user-email-lbl"></div>
           <button class="btn" style="width:auto; padding:6px 12px; font-size:12px; margin-top:6px;" onclick="logoutUser()">লগআউট</button>
-        </div>
-      </div>
+     
 
-      <div id="tab-home" class="card">
+      <div id="tab-home" class="card"> 
         <h2>স্বাগতম</h2>
-        <p id="welcome-text">আপনার ড্যাশবোর্ড সক্রিয় আছে। নিচের মেনু থেকে Tasks বা Wallet ব্যবহার করুন।</p>
+        <p id="welcome-text">আপনার ড্যাশবোর্ড সক্রিয় আছে। নিচের মেনু থেকে Tasks বা Wallet ব্যবহার করুন।</p>   <div style="background:#fff3cd;border:1px solid #ffeeba;padding:12px;border-radius:8px;margin-bottom:14px;">
+    <div style="font-weight:bold;margin-bottom:6px;">অ্যাকাউন্ট অ্যাক্টিভেশন (১০০ টাকা)</div>
+    <div style="font-size:13px;margin-bottom:8px;">
+      বিকাশ / নগদ / রকেট-এ <b>১০০ টাকা</b> Send Money করুন:<br>
+      বিকাশ: <b>01XXXXXXXXX</b> | নগদ: <b>01XXXXXXXXX</b> | রকেট: <b>01XXXXXXXXX</b>
+    </div>
+    <select id="act-method" style="width:100%;padding:8px;margin-bottom:8px;">
+      <option value="bKash">বিকাশ (bKash)</option>
+      <option value="Nagad">নগদ (Nagad)</option>
+      <option value="Rocket">রকেট (Rocket)</option>
+    </select>
+    <input type="text" id="act-sender" placeholder="যে নম্বর থেকে টাকা পাঠিয়েছেন" style="width:100%;padding:8px;margin-bottom:8px;">
+    <input type="text" id="act-trx" placeholder="Transaction ID (TrxID)" style="width:100%;padding:8px;margin-bottom:8px;">
+    <button type="button" onclick="submitActivation()" class="btn">অ্যাকাউন্ট অ্যাক্টিভ রিকোয়েস্ট পাঠান</button>
+    <div id="act-msg" style="margin-top:8px;font-size:13px;"></div>
+  </div>
       </div>
 
       <div id="tab-tasks" class="card hidden">
@@ -253,7 +267,37 @@
 
     db.auth.getSession().then(({ data: { session } }) => {
       if (session && session.user) loadDashboard(session.user);
-    });
+    }); async function submitActivation() {
+  const method = document.getElementById("act-method").value;
+  const sender = document.getElementById("act-sender").value.trim();
+  const trx = document.getElementById("act-trx").value.trim();
+  const msgEl = document.getElementById("act-msg");
+
+  if (!sender || !trx) {
+    msgEl.innerHTML = "<span style='color:red;'>নম্বর এবং Transaction ID লিখুন।</span>";
+    return;
+  }
+
+  const { data: { user } } = await db.auth.getUser();
+  const userEmail = user ? user.email : "unknown";
+
+  const { error } = await db.from("activations").insert([{
+    user_email: userEmail,
+    payment_method: method,
+    sender_number: sender,
+    trx_id: trx,
+    amount: 100,
+    status: "pending"
+  }]);
+
+  if (error) {
+    msgEl.innerHTML = "<span style='color:red;'>সাবমিট হয়নি: " + error.message + "</span>";
+  } else {
+    msgEl.innerHTML = "<span style='color:green;'>রিকোয়েস্ট পাঠানো হয়েছে! অনুমোদনের অপেক্ষায় আছে।</span>";
+    document.getElementById("act-sender").value = "";
+    document.getElementById("act-trx").value = "";
+  }
+}
   </script>
 </body>
 </html>
