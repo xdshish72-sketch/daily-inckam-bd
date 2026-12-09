@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>রাফি আহমেদ — ড্যাশবোর্ড</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif; }
+    body {
+      background: linear-gradient(180deg, #fff5f8 0%, #fde8f0 55%, #fff8fa 100%);
+      color: #1f1720;
+      min-height: 100vh;
+      padding-bottom: 92px;
+    }
+    .app-wrap { max-width: 480px; margin: 0 auto; padding: 14px 14px 20px; }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .user-greet { display: flex; align-items: center; gap: 10px; }
+    .avatar-sq {
+      width: 44px; height: 44px; border-radius: 13px;
+      background: linear-gradient(135deg, #c9185b, #8b0d3d);
+      color: #fff; font-weight: 800; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 14px rgba(177, 18, 75, 0.22);
+    }
+    .greet-sub { font-size: 11px; color: #7c6670; line-height: 1.2; }
+    .greet-name { font-size: 17px; font-weight: 800; color: #1b1318; }
+    .bell-btn {
+      position: relative; width: 40px; height: 40px; border-radius: 13px;
+      background: #f9e2ec; border: 1px solid #f2cadb; color: #7a143c;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
+    }
+    .bell-badge {
+      position: absolute; top: -4px; right: -4px;
+      background: #d61b60; color: #fff; font-size: 10px; font-weight: 800;
+      min-width: 17px; height: 17px; border-radius: 99px;
+      display: flex; align-items: center; justify-content: center; padding: 0 4px;
+    }
+
+    /* Notice Strip */
+    .notice-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid #f5d3e2; border-radius: 999px;
+      padding: 6px 12px 6px 6px; margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(180, 30, 80, 0.06); overflow: hidden;
+    }
+    .notice-pill {
+      background: linear-gradient(135deg, #d61b60, #9c0d45);
+      color: #fff; font-size: 11px; font-weight: 800;
+      padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .notice-text {
+      font-size: 12px; color: #4e3b43; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Activate Card */
+    .activate-card {
+      background: linear-gradient(135deg, #d81b60 0%, #b5124d 55%, #8a0a39 100%);
+      color: #fff; border-radius: 22px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 12px 24px rgba(168, 16, 72, 0.25);
+    }
+    .act-tag { font-size: 12px; opacity: 0.92; margin-bottom: 4px; font-weight: 600; }
+    .act-title { font-size: 24px; font-weight: 900; margin-bottom: 6px; letter-spacing: -0.3px; }
+    .act-desc { font-size: 12.5px; opacity: 0.92; line-height: 1.5; margin-bottom: 14px; }
+    .act-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #fff; color: #a60e47; border: none;
+      padding: 10px 18px; border-radius: 999px; font-weight: 800; font-size: 13.5px;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Balance Hero Card */
+    .balance-card {
+      position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #8e1342 0%, #680b2f 65%, #4a0620 100%);
+      color: #fff; border-radius: 22px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 12px 24px rgba(95, 10, 42, 0.25);
+    }
+    .bal-label { font-size: 12.5px; opacity: 0.88; margin-bottom: 4px; }
+    .bal-big { font-size: 36px; font-weight: 900; margin-bottom: 14px; }
+    .sub-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(4px);
+    }
+    .stat-box small { display: block; font-size: 11px; opacity: 0.85; margin-bottom: 2px; }
+    .stat-box strong { font-size: 18px; font-weight: 800; }
+    .pkg-line { font-size: 13px; opacity: 0.92; font-weight: 600; }
+
+    /* General Cards & Inputs */
+    .card {
+      background: #fff; border: 1px solid #f5d3e2; border-radius: 20px;
+      padding: 15px; margin-bottom: 14px;
+      box-shadow: 0 6px 18px rgba(180, 25, 80, 0.06);
+    }
+    .card h3 { font-size: 16px; font-weight: 800; color: #7e113c; margin-bottom: 10px; }
+    label { display: block; font-size: 12.5px; font-weight: 700; color: #5b454f; margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #e9c6d6;
+      border-radius: 12px; font-size: 14px; margin-bottom: 10px; background: #fffdfd;
+    }
+    .btn-primary {
+      width: 100%; background: linear-gradient(135deg, #d61b60, #9c0d45);
+      color: #fff; border: none; padding: 11px 14px; border-radius: 12px;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+    .btn-outline {
+      background: #fff0f6; color: #a60e47; border: 1px solid #f0bfd4;
+      padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .status-note { font-size: 12px; font-weight: 700; color: #b5124d; margin-top: 6px; }
+    .task-item {
+      border: 1px solid #f6d8e6; background: #fff9fc;
+      border-radius: 14px; padding: 12px; margin-bottom: 10px;
+    }
+    .task-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .pay-chip { background: #fce7f3; color: #9d174d; font-weight: 800; font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+
+    /* Profile Card */
+    .prof-head-card {
+      display: flex; align-items: center; gap: 12px;
+      background: #fff; border: 1px solid #f5d3e2; border-radius: 20px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .prof-avatar {
+      width: 54px; height: 54px; border-radius: 16px;
+      background: linear-gradient(135deg, #c9185b, #8b0d3d);
+      color: #fff; font-weight: 800; font-size: 18px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ref-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 12.5px; color: #5f4a53; }
+    .ref-code { font-weight: 800; color: #1b1318; letter-spacing: 0.4px; }
+
+    /* Floating Bottom Nav */
+    .bottom-nav-wrap {
+      position: fixed; left: 0; right: 0; bottom: 10px; z-index: 50;
+      display: flex; justify-content: center; padding: 0 12px;
+    }
+    .bottom-nav {
+      width: 100%; max-width: 456px;
+      background: rgba(255, 250, 252, 0.96);
+      border: 1px solid #f4cfe0; border-radius: 24px;
+      padding: 7px 8px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+      box-shadow: 0 12px 28px rgba(130, 15, 58, 0.16);
+      backdrop-filter: blur(10px);
+    }
+    .nav-btn {
+      border: none; background: transparent; border-radius: 17px;
+      padding: 7px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: #6b555f; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .nav-btn .ico {
+      width: 34px; height: 28px; border-radius: 11px;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .nav-btn.active { color: #9c0d45; }
+    .nav-btn.active .ico {
+      background: linear-gradient(135deg, #c9185b, #8b0d3d);
+      color: #fff;
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(25, 8, 16, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 22px;
+      padding: 18px; max-height: 88vh; overflow-y: auto;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="user-greet">
+        <div class="avatar-sq" id="topAvatar">রা</div>
+        <div>
+          <div class="greet-sub">স্বাগতম</div>
+          <div class="greet-name" id="topName">রাফি আহমেদ</div>
+        </div>
+      </div>
+      <button class="bell-btn" onclick="openNoticeModal()" aria-label="নোটিফিকেশন">
+        🔔
+        <span class="bell-badge" id="bellCount">1</span>
+      </button>
+    </div>
+
+    <!-- Notice Strip -->
+    <div class="notice-bar" onclick="openNoticeModal()">
+      <span class="notice-pill">📢 গুরুত্বপূর্ণ</span>
+      <span class="notice-text" id="marqueeNotice">নিয়ম মেনে কাজ করুন • ⚠️ ভুয়া প্রমাণ দিলে অ্যাকাউন্ট ব্লক হতে পারে</span>
+    </div>
+
+    <!-- HOME TAB -->
+    <div id="page-home">
+      <div class="activate-card" id="activateBanner">
+        <div class="act-tag" id="actTag">🔒 অ্যাকাউন্ট এক্টিভ নয়</div>
+        <div class="act-title" id="actTitle">৳১০০ দিয়ে এক্টিভ করুন</div>
+        <div class="act-desc" id="actDesc">এককালীন ফি। এক্টিভ করার পর থেকেই টাস্ক করতে পারবেন।</div>
+        <button class="act-btn" onclick="openActivateModal()">এখনই এক্টিভ করুন →</button>
+      </div>
+
+      <div class="balance-card">
+        <div class="bal-label">উপলব্ধ উইথড্র ব্যালেন্স</div>
+        <div class="bal-big" id="mainBalance">৳০</div>
+
+        <div class="sub-stats">
+          <div class="stat-box">
+            <small>পেন্ডিং</small>
+            <strong id="pendingBalance">৳০</strong>
+          </div>
+          <div class="stat-box">
+            <small>মোট আয়</small>
+            <strong id="totalEarned">৳০</strong>
+          </div>
+        </div>
+
+        <div class="pkg-line" id="pkgStatus">প্যাকেজ: নেই</div>
+      </div>
+
+      <div class="card">
+        <h3>দ্রুত অপশন</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-outline" onclick="switchTab('tasks', document.querySelectorAll('.nav-btn')[1])">টাস্ক দেখুন</button>
+          <button class="btn-outline" onclick="switchTab('wallet', document.querySelectorAll('.nav-btn')[2])">উইথড্র করুন</button>
+          <button class="btn-outline" onclick="switchTab('profile', document.querySelectorAll('.nav-btn')[3])">প্রোফাইল সেটিংস</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASKS TAB -->
+    <div id="page-tasks" class="hidden">
+      <div class="card">
+        <h3>উপলব্ধ টাস্কসমূহ</h3>
+        <div id="userTaskList">লোড হচ্ছে...</div>
+      </div>
+    </div>
+
+    <!-- WALLET TAB -->
+    <div id="page-wallet" class="hidden">
+      <div class="card">
+        <h3>উইথড্র রিকোয়েস্ট</h3>
+        <label>মাধ্যম সিলেক্ট করুন</label>
+        <select id="wdMethod" onchange="syncSavedWallet()">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+          <option value="Rocket">Rocket</option>
+        </select>
+
+        <label>ওয়ালেট নম্বর</label>
+        <input type="text" id="wdNumber" placeholder="01XXXXXXXXX" />
+
+        <label>টাকার পরিমাণ (৳)</label>
+        <input type="number" id="wdAmount" placeholder="পরিমাণ লিখুন" />
+
+        <button class="btn-primary" onclick="submitWithdraw()">উইথড্র পাঠান</button>
+        <div class="status-note" id="wdMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>উইথড্র হিস্টোরি</h3>
+        <div id="wdHistoryBox">কোনো উইথড্র হিস্টোরি নেই।</div>
+      </div>
+    </div>
+
+    <!-- PROFILE TAB -->
+    <div id="page-profile" class="hidden">
+      <div class="prof-head-card">
+        <div class="prof-avatar" id="profAvatar">রা</div>
+        <div>
+          <div class="greet-name" id="profDisplay">রাফি আহমেদ</div>
+          <div style="font-size:13px; color:#5e4952;" id="profPhoneDisplay">01700000000</div>
+          <div class="ref-row">
+            <span>কোড</span>
+            <span class="ref-code" id="refCodeText">KH7Q2MDA</span>
+            <button class="btn-outline" style="padding:3px 7px; font-size:11px;" onclick="copyRef()">কপি</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>নাম</label>
+        <input type="text" id="editName" value="রাফি আহমেদ" />
+
+        <label>মোবাইল</label>
+        <input type="text" id="editPhone" value="01700000000" />
+
+        <button class="btn-primary" onclick="saveProfileInfo()">প্রোফাইল সেভ করুন</button>
+        <div class="status-note" id="profSaveMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>ওয়ালেট নম্বর সেট করুন</h3>
+        <p style="font-size:12.5px; color:#644f58; margin-bottom:10px; line-height:1.45;">
+          মাধ্যম সিলেক্ট করে নম্বর দিন। সেভ করা নম্বর উইথড্র পেজে অটো ফিল হবে।
+        </p>
+        <label>মাধ্যম</label>
+        <select id="setWalletMethod">
+          <option value="bKash">bKash</option>
+          <option value="Nagad">Nagad</option>
+          <option value="Rocket">Rocket</option>
+        </select>
+
+        <label>ওয়ালেট নম্বর</label>
+        <input type="text" id="setWalletNumber" placeholder="01XXXXXXXXX" />
+
+        <button class="btn-primary" onclick="saveWalletNumber()">ওয়ালেট নম্বর সেভ করুন</button>
+        <div class="status-note" id="walletSaveMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Bottom Navigation -->
+  <div class="bottom-nav-wrap">
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="switchTab('home', this)">
+        <span class="ico">🏠</span>
+        <span>হোম</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('tasks', this)">
+        <span class="ico">📄</span>
+        <span>টাস্ক</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('wallet', this)">
+        <span class="ico">👛</span>
+        <span>ওয়ালেট</span>
+      </button>
+      <button class="nav-btn" onclick="switchTab('profile', this)">
+        <span class="ico">👤</span>
+        <span>প্রোফাইল</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 100 Tk Activation Modal -->
+  <div class="modal-bg" id="actModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="color:#9c0d45;">৳১০০ এক্টিভেশন ফি</h3>
+        <button class="btn-outline" onclick="closeActModal()">বন্ধ করুন</button>
+      </div>
+      <p style="font-size:13px; color:#4f3c44; margin-bottom:10px;" id="payNumbersInfo">
+        অ্যাডমিন সেটিংস থেকে পেমেন্ট নম্বর সেট করলে এখানে দেখাবে।
+      </p>
+      <label>সেন্ডার নম্বর</label>
+      <input type="text" id="actSender" placeholder="01XXXXXXXXX" />
+      <label>Transaction ID (TrxID)</label>
+      <input type="text" id="actTrx" placeholder="TrxID লিখুন" />
+      <button class="btn-primary" onclick="sendActivation()">এক্টিভেশন রিকোয়েস্ট পাঠান</button>
+      <div class="status-note" id="actMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    function bnNum(val) {
+      const map = { "0": "০", "1": "১", "2": "২", "3": "৩", "4": "৪", "5": "৫", "6": "৬", "7": "৭", "8": "৮", "9": "৯" };
+      return String(val ?? 0).replace(/[0-9]/g, d => map[d]);
+    }
+
+    function getStore(k, def) {
+      try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; }
+    }
+    function setStore(k, v) {
+      localStorage.setItem(k, JSON.stringify(v));
+    }
+
+    function switchTab(tab, btn) {
+      ["home", "tasks", "wallet", "profile"].forEach(id => {
+        document.getElementById("page-" + id).classList.add("hidden");
+      });
+      document.getElementById("page-" + tab).classList.remove("hidden");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      syncSavedWallet();
+    }
+
+    function openNoticeModal() {
+      const cfg = getStore("shish_cfg", {});
+      alert(cfg.notice || "নিয়ম মেনে কাজ করুন। ভুয়া প্রমাণ দিলে অ্যাকাউন্ট ব্লক হতে পারে।");
+    }
+
+    function openActivateModal() {
+      const cfg = getStore("shish_cfg", {});
+      const lines = [];
+      if (cfg.bkash) lines.push("bKash: " + cfg.bkash);
+      if (cfg.nagad) lines.push("Nagad: " + cfg.nagad);
+      if (cfg.rocket) lines.push("Rocket: " + cfg.rocket);
+      document.getElementById("payNumbersInfo").textContent =
+        lines.length ? ("নিচের নম্বরে ৳১০০ Send Money করুন: " + lines.join(" | ")) : "অ্যাডমিন প্যানেলের সেটিংস থেকে পেমেন্ট নম্বর যুক্ত করুন।";
+      document.getElementById("actModal").classList.add("open");
+    }
+
+    function closeActModal() {
+      document.getElementById("actModal").classList.remove("open");
+    }
+
+    function sendActivation() {
+      const phone = document.getElementById("actSender").value.trim();
+      const trx = document.getElementById("actTrx").value.trim();
+      if (!phone || !trx) {
+        document.getElementById("actMsg").textContent = "নম্বর এবং TrxID দুটোই দিন।";
+        return;
+      }
+      const profile = getStore("shish_profile", { name: "রাফি আহমেদ", phone: "01700000000" });
+      const list = getStore("shish_activations", []);
+      list.unshift({
+        id: Date.now(),
+        user_id: "u_" + (profile.phone || "user"),
+        name: profile.name,
+        phone,
+        trx_id: trx,
+        status: "pending"
+      });
+      setStore("shish_activations", list);
+      document.getElementById("actMsg").textContent = "রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন অ্যাপ্রুভ করলে এক্টিভ হবে।";
+      document.getElementById("actSender").value = "";
+      document.getElementById("actTrx").value = "";
+    }
+
+    function saveProfileInfo() {
+      const name = document.getElementById("editName").value.trim() || "রাফি আহমেদ";
+      const phone = document.getElementById("editPhone").value.trim() || "01700000000";
+      const prof = getStore("shish_profile", {});
+      prof.name = name;
+      prof.phone = phone;
+      if (!prof.refCode) prof.refCode = "KH7Q2MDA";
+      setStore("shish_profile", prof);
+      document.getElementById("profSaveMsg").textContent = "প্রোফাইল সেভ হয়েছে!";
+      renderAll();
+    }
+
+    function saveWalletNumber() {
+      const method = document.getElementById("setWalletMethod").value;
+      const number = document.getElementById("setWalletNumber").value.trim();
+      if (!number) {
+        document.getElementById("walletSaveMsg").textContent = "সঠিক ওয়ালেট নম্বর দিন।";
+        return;
+      }
+      const wallets = getStore("shish_wallets", {});
+      wallets[method] = number;
+      setStore("shish_wallets", wallets);
+      document.getElementById("walletSaveMsg").textContent = method + " নম্বর সেভ হয়েছে!";
+      syncSavedWallet();
+    }
+
+    function syncSavedWallet() {
+      const method = document.getElementById("wdMethod").value;
+      const wallets = getStore("shish_wallets", {});
+      if (wallets[method]) {
+        document.getElementById("wdNumber").value = wallets[method];
+      }
+    }
+
+    function submitWithdraw() {
+      const method = document.getElementById("wdMethod").value;
+      const account = document.getElementById("wdNumber").value.trim();
+      const amount = Number(document.getElementById("wdAmount").value || 0);
+      const bal = getStore("shish_user_bal", { balance: 0, pending: 0, earned: 0, active: false });
+
+      if (!account || amount <= 0) {
+        document.getElementById("wdMsg").textContent = "নম্বর এবং সঠিক টাকার পরিমাণ দিন।";
+        return;
+      }
+      if (amount > Number(bal.balance || 0)) {
+        document.getElementById("wdMsg").textContent = "পর্যাপ্ত উইথড্র ব্যালেন্স নেই!";
+        return;
+      }
+      bal.balance = Number(bal.balance) - amount;
+      bal.pending = Number(bal.pending || 0) + amount;
+      setStore("shish_user_bal", bal);
+
+      const wds = getStore("shish_withdraws", []);
+      wds.unshift({ id: Date.now(), method, account, amount, status: "pending" });
+      setStore("shish_withdraws", wds);
+
+      document.getElementById("wdAmount").value = "";
+      document.getElementById("wdMsg").textContent = "উইথড্র রিকোয়েস্ট জমা হয়েছে!";
+      renderAll();
+    }
+
+    function submitTaskProof(idx, title, reward) {
+      const inputEl = document.getElementById("proof_" + idx);
+      const proofText = inputEl ? inputEl.value.trim() : "";
+      if (!proofText) {
+        alert("কাজের প্রমাণ বা লিংক লিখুন।");
+        return;
+      }
+      const prof = getStore("shish_profile", { name: "রাফি আহমেদ", phone: "01700000000" });
+      const proofs = getStore("shish_proofs", []);
+      proofs.unshift({
+        id: Date.now(),
+        user_id: "u_" + (prof.phone || "user"),
+        task_title: title,
+        reward: Number(reward || 0),
+        proof_text: proofText,
+        status: "pending"
+      });
+      setStore("shish_proofs", proofs);
+      inputEl.value = "";
+      alert("প্রুফ জমা হয়েছে! অ্যাডমিন চেক করে ব্যালেন্স যুক্ত করবে।");
+    }
+
+    function copyRef() {
+      const code = document.getElementById("refCodeText").textContent;
+      navigator.clipboard?.writeText(code);
+      alert("রেফার কোড কপি হয়েছে: " + code);
+    }
+
+    function renderAll() {
+      const prof = getStore("shish_profile", { name: "রাফি আহমেদ", phone: "01700000000", refCode: "KH7Q2MDA" });
+      const bal = getStore("shish_user_bal", { balance: 0, pending: 0, earned: 0, active: false });
+      const cfg = getStore("shish_cfg", {});
+      const tasks = getStore("shish_tasks", []);
+      const wds = getStore("shish_withdraws", []);
+
+      const initials = (prof.name || "রা").trim().slice(0, 2);
+      document.getElementById("topAvatar").textContent = initials;
+      document.getElementById("profAvatar").textContent = initials;
+      document.getElementById("topName").textContent = prof.name || "রাফি আহমেদ";
+      document.getElementById("profDisplay").textContent = prof.name || "রাফি আহমেদ";
+      document.getElementById("profPhoneDisplay").textContent = prof.phone || "01700000000";
+      document.getElementById("refCodeText").textContent = prof.refCode || "KH7Q2MDA";
+      document.getElementById("editName").value = prof.name || "রাফি আহমেদ";
+      document.getElementById("editPhone").value = prof.phone || "01700000000";
+
+      if (cfg.notice) {
+        document.getElementById("marqueeNotice").textContent = cfg.notice;
+      }
+
+      document.getElementById("mainBalance").textContent = "৳" + bnNum(bal.balance || 0);
+      document.getElementById("pendingBalance").textContent = "৳" + bnNum(bal.pending || 0);
+      document.getElementById("totalEarned").textContent = "৳" + bnNum(bal.earned || 0);
+
+      if (bal.active) {
+        document.getElementById("actTag").textContent = "✅ অ্যাকাউন্ট এক্টিভ";
+        document.getElementById("actTitle").textContent = "৳১০০ প্যাকেজ চালু আছে";
+        document.getElementById("actDesc").textContent = "আপনার অ্যাকাউন্ট এক্টিভ রয়েছে। নিয়মিত টাস্ক করে আয় করতে পারবেন।";
+        document.getElementById("pkgStatus").textContent = "প্যাকেজ: একটিভ (৳১০০)";
+      } else {
+        document.getElementById("actTag").textContent = "🔒 অ্যাকাউন্ট এক্টিভ নয়";
+        document.getElementById("actTitle").textContent = "৳১০০ দিয়ে এক্টিভ করুন";
+        document.getElementById("actDesc").textContent = "এককালীন ফি। এক্টিভ করার পর থেকেই টাস্ক করতে পারবেন।";
+        document.getElementById("pkgStatus").textContent = "প্যাকেজ: নেই";
+      }
+
+      const taskBox = document.getElementById("userTaskList");
+      if (!tasks.length) {
+        taskBox.innerHTML = "<p style='font-size:13px; color:#6a555e;'>এখনো কোনো টাস্ক যুক্ত হয়নি। অ্যাডমিন প্যানেল থেকে টাস্ক যোগ করুন।</p>";
+      } else {
+        taskBox.innerHTML = tasks.map((t, idx) => `
+          <div class="task-item">
+            <div class="task-top">
+              <strong>${t.title}</strong>
+              <span class="pay-chip">৳${bnNum(t.reward)}</span>
+            </div>
+            <p style="font-size:12.5px; color:#57424b; margin-bottom:8px;">${t.description || ""}</p>
+            <input type="text" id="proof_${idx}" placeholder="কাজের প্রমাণ বা লিংক দিন" style="margin-bottom:6px;" />
+            <button class="btn-outline" onclick="submitTaskProof(${idx}, '${String(t.title).replace(/'/g, "")}', ${Number(t.reward || 0)})">প্রুফ সাবমিট করুন</button>
+          </div>
+        `).join("");
+      }
+
+      const wdBox = document.getElementById("wdHistoryBox");
+      if (!wds.length) {
+        wdBox.innerHTML = "<p style='font-size:13px; color:#6a555e;'>কোনো উইথড্র হিস্টোরি নেই।</p>";
+      } else {
+        wdBox.innerHTML = wds.map(w => `
+          <div class="task-item">
+            <div><strong>${w.method}</strong> — ৳${bnNum(w.amount)} (${w.status || "pending"})</div>
+            <div style="font-size:12px; color:#634e57;">নম্বর: ${w.account}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    syncSavedWallet();
+    renderAll();
+  </script>
+</body>
+</html>
