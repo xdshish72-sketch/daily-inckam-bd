@@ -50,6 +50,7 @@
       background: #fff; border: 1px solid #f5d3e2; border-radius: 999px;
       padding: 6px 12px 6px 6px; margin-bottom: 14px;
       box-shadow: 0 4px 12px rgba(180, 30, 80, 0.06); overflow: hidden;
+      cursor: pointer;
     }
     .notice-pill {
       background: linear-gradient(135deg, #d61b60, #9c0d45);
@@ -202,7 +203,7 @@
     <!-- Notice Strip -->
     <div class="notice-bar" onclick="openNoticeModal()">
       <span class="notice-pill">📢 গুরুত্বপূর্ণ</span>
-      <span class="notice-text" id="marqueeNotice">নিয়ম মেনে কাজ করুন • ⚠️ ভুয়া প্রমাণ দিলে অ্যাকাউন্ট ব্লক হতে পারে</span>
+      <span class="notice-text" id="marqueeNotice">নিয়ম মেনে কাজ করুন • ⚠️ ভুয়া প্রমাণ দিলে অ্যাকাউন্ট বন্ধ হতে পারে</span>
     </div>
 
     <!-- HOME TAB -->
@@ -390,7 +391,7 @@
 
     function openNoticeModal() {
       const cfg = getStore("shish_cfg", {});
-      alert(cfg.notice || "নিয়ম মেনে কাজ করুন। ভুয়া প্রমাণ দিলে অ্যাকাউন্ট ব্লক হতে পারে।");
+      alert(cfg.notice || "নিয়ম মেনে কাজ করুন। ভুয়া প্রমাণ দিলে অ্যাকাউন্ট বন্ধ হতে পারে।");
     }
 
     function openActivateModal() {
