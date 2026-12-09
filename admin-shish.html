@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Shish Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #fdf2f7; color: #1b1720; padding-bottom: 40px; }
+    .hero { background: linear-gradient(135deg, #d61b60, #7a0838); color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .hero h1 { font-size: 18px; }
+    .hero small { display: block; font-size: 11px; opacity: 0.9; margin-top: 2px; }
+    .wrap { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+    .card { background: #fff; border: 1px solid #f6d5e3; border-radius: 18px; padding: 14px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(180, 20, 80, 0.06); }
+    .card h2 { font-size: 15px; color: #9d174d; margin-bottom: 10px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #e7c6d4; border-radius: 11px; margin-bottom: 10px; font-size: 14px; background: #fff; }
+    .btn { background: linear-gradient(135deg, #db2777, #9d174d); color: #fff; border: none; padding: 10px 14px; border-radius: 11px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .ok { background: #15803d; color: #fff; }
+    .no { background: #dc2626; color: #fff; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+    .tab { padding: 8px 12px; border-radius: 11px; border: 1px solid #f1c6d9; background: #fff; color: #4b3b44; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: #be185d; color: #fff; border-color: #be185d; }
+    .box-item { border: 1px solid #f7dde8; background: #fff9fc; border-radius: 13px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .msg { font-size: 12px; color: #be185d; font-weight: 700; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="hero">
+    <div>
+      <h1>অ্যাডমিন প্যানেল</h1>
+      <small>৳১০০ এক্টিভেশন, উইথড্র ও টাস্ক কন্ট্রোল</small>
+    </div>
+    <button class="btn-sm no hidden" id="logoutBtn" onclick="logoutPanel()">লগআউট</button>
+  </div>
+
+  <div class="wrap">
+    <div class="card" id="loginBox">
+      <h2>অ্যাডমিন পিন দিন</h2>
+      <input type="password" id="pinInput" placeholder="পিন লিখুন (ডিফল্ট: 1234)" />
+      <button class="btn" style="width:100%" onclick="loginPanel()">লগইন করুন</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+
+    <div class="hidden" id="mainPanel">
+      <div class="tabs">
+        <button class="tab active" onclick="openTab('act100', this)">৳১০০ এক্টিভ</button>
+        <button class="tab" onclick="openTab('withdraw', this)">উইথড্র</button>
+        <button class="tab" onclick="openTab('tasks', this)">টাস্ক ও প্রুফ</button>
+        <button class="tab" onclick="openTab('users', this)">ইউজারেরা</button>
+        <button class="tab" onclick="openTab('settings', this)">সেটিংস</button>
+      </div>
+
+      <div class="card tab-sec" id="tab-act100">
+        <h2>৳১০০ এক্টিভেশন রিকোয়েস্ট</h2>
+        <div id="act100List">লোড হচ্ছে...</div>
+      </div>
+
+      <div class="card tab-sec hidden" id="tab-withdraw">
+        <h2>উইথড্র রিকোয়েস্ট</h2>
+        <div id="withdrawList">লোড হচ্ছে...</div>
+      </div>
+
+      <div class="card tab-sec hidden" id="tab-tasks">
+        <h2>নতুন টাস্ক তৈরি করুন</h2>
+        <input type="text" id="newTaskTitle" placeholder="টাস্কের শিরোনাম" />
+        <input type="text" id="newTaskInfo" placeholder="কাজের বিবরণ বা লিংক" />
+        <input type="number" id="newTaskPay" placeholder="টাকার পরিমাণ (৳)" />
+        <button class="btn" onclick="createTask()">টাস্ক যোগ করুন</button>
+        <div class="msg" id="taskStatus"></div>
+
+        <h2 style="margin-top:16px">চলমান টাস্কসমূহ</h2>
+        <div id="allTasksBox"></div>
+
+        <h2 style="margin-top:16px">জমা দেওয়া প্রুফ</h2>
+        <div id="allProofsBox"></div>
+      </div>
+
+      <div class="card tab-sec hidden" id="tab-users">
+        <h2>সব ইউজার ও ব্যালেন্স</h2>
+        <div id="allUsersBox">লোড হচ্ছে...</div>
+      </div>
+
+      <div class="card tab-sec hidden" id="tab-settings">
+        <h2>পেমেন্ট নম্বর ও নোটিশ</h2>
+        <input type="text" id="payBkash" placeholder="bKash নম্বর" />
+        <input type="text" id="payNagad" placeholder="Nagad নম্বর" />
+        <input type="text" id="payRocket" placeholder="Rocket নম্বর" />
+        <input type="text" id="topNotice" placeholder="নির্ধারিত সময়ের মধ্যে টাস্ক সাবমিট..." />
+        <button class="btn" onclick="saveConfig()">সেটিংস সেভ করুন</button>
+        <div class="msg" id="cfgStatus"></div>
+
+        <h2 style="margin-top:16px">Supabase ডেটাবেস (ঐচ্ছিক)</h2>
+        <input type="text" id="dbUrl" placeholder="Supabase URL" />
+        <input type="text" id="dbKey" placeholder="Supabase Anon Key" />
+        <button class="btn" onclick="saveDb()">কানেক্ট করুন</button>
+        <div class="msg" id="dbStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PANEL_PIN = "1234";
+    let dbClient = null;
+
+    function getDb() {
+      const u = localStorage.getItem("shish_sb_url");
+      const k = localStorage.getItem("shish_sb_key");
+      if (u && k && window.supabase) {
+        if (!dbClient) dbClient = window.supabase.createClient(u, k);
+        return dbClient;
+      }
+      return null;
+    }
+
+    function loginPanel() {
+      const v = document.getElementById("pinInput").value.trim();
+      if (v === PANEL_PIN) {
+        sessionStorage.setItem("shish_admin_ok", "1");
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("mainPanel").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        refreshData();
+      } else {
+        document.getElementById("loginMsg").textContent = "পিন সঠিক নয়!";
+      }
+    }
+
+    function logoutPanel() {
+      sessionStorage.removeItem("shish_admin_ok");
+      location.reload();
+    }
+
+    if (sessionStorage.getItem("shish_admin_ok") === "1") {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("mainPanel").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      setTimeout(refreshData, 150);
+    }
+
+    function openTab(key, btn) {
+      document.querySelectorAll(".tab-sec").forEach(s => s.classList.add("hidden"));
+      document.getElementById("tab-" + key).classList.remove("hidden");
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function getStore(k, def) {
+      try {
+        return JSON.parse(localStorage.getItem(k)) ?? def;
+      } catch {
+        return def;
+      }
+    }
+
+    function setStore(k, v) {
+      localStorage.setItem(k, JSON.stringify(v));
+    }
+
+    async function refreshData() {
+      const cfg = getStore("shish_cfg", { bkash: "", nagad: "", rocket: "", notice: "" });
+      document.getElementById("payBkash").value = cfg.bkash || "";
+      document.getElementById("payNagad").value = cfg.nagad || "";
+      document.getElementById("payRocket").value = cfg.rocket || "";
+      document.getElementById("topNotice").value = cfg.notice || "";
+      document.getElementById("dbUrl").value = localStorage.getItem("shish_sb_url") || "";
+      document.getElementById("dbKey").value = localStorage.getItem("shish_sb_key") || "";
+
+      const sb = getDb();
+      let acts = getStore("shish_activations", []);
+      let wds = getStore("shish_withdraws", []);
+      let tasks = getStore("shish_tasks", []);
+      let proofs = getStore("shish_proofs", []);
+      let users = getStore("shish_users", []);
+
+      if (sb) {
+        const a = await sb.from("activations").select("*").order("id", { ascending: false });
+        if (a.data) acts = a.data;
+        const w = await sb.from("withdraws").select("*").order("id", { ascending: false });
+        if (w.data) wds = w.data;
+        const t = await sb.from("tasks").select("*").order("id", { ascending: false });
+        if (t.data) tasks = t.data;
+        const p = await sb.from("task_proofs").select("*").order("id", { ascending: false });
+        if (p.data) proofs = p.data;
+        const u = await sb.from("users").select("*").order("id", { ascending: false });
+        if (u.data) users = u.data;
+      }
+
+      drawActivations(acts);
+      drawWithdraws(wds);
+      drawTasks(tasks);
+      drawProofs(proofs);
+      drawUsers(users);
+    }
+
+    function drawActivations(list) {
+      const el = document.getElementById("act100List");
+      if (!list.length) { el.innerHTML = "<p>কোনো ৳১০০ এক্টিভেশন রিকোয়েস্ট নেই।</p>"; return; }
+      el.innerHTML = list.map((item, idx) => `
+        <div class="box-item">
+          <div><b>ইউজার:</b> ${item.name || item.user_name || "ইউজার"}</div>
+          <div><b>নম্বর:</b> ${item.phone || item.sender_number || "-"} | <b>TrxID:</b> ${item.trx_id || item.trxId || "-"}</div>
+          <div><b>স্ট্যাটাস:</b> ${item.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="actDecide(${idx}, ${item.id || 'null'}, '${item.user_id || ''}', 'approved')">Approve (Active)</button>
+            <button class="btn-sm no" onclick="actDecide(${idx}, ${item.id || 'null'}, '${item.user_id || ''}', 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function actDecide(idx, id, userId, status) {
+      const list = getStore("shish_activations", []);
+      if (list[idx]) { list[idx].status = status; setStore("shish_activations", list); }
+      const sb = getDb();
+      if (sb && id) {
+        await sb.from("activations").update({ status }).eq("id", id);
+        if (status === "approved" && userId) {
+          await sb.from("users").update({ is_active: true }).eq("id", userId);
+        }
+      }
+      refreshData();
+    }
+
+    function drawWithdraws(list) {
+      const el = document.getElementById("withdrawList");
+      if (!list.length) { el.innerHTML = "<p>কোনো উইথড্র রিকোয়েস্ট নেই।</p>"; return; }
+      el.innerHTML = list.map((item, idx) => `
+        <div class="box-item">
+          <div><b>মাধ্যম:</b> ${item.method || "-"} | <b>পরিমাণ:</b> ৳${item.amount || 0}</div>
+          <div><b>নম্বর:</b> ${item.account || item.phone || "-"} | <b>স্ট্যাটাস:</b> ${item.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="wdDecide(${idx}, ${item.id || 'null'}, 'approved')">Approve</button>
+            <button class="btn-sm no" onclick="wdDecide(${idx}, ${item.id || 'null'}, 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function wdDecide(idx, id, status) {
+      const list = getStore("shish_withdraws", []);
+      if (list[idx]) { list[idx].status = status; setStore("shish_withdraws", list); }
+      const sb = getDb();
+      if (sb && id) await sb.from("withdraws").update({ status }).eq("id", id);
+      refreshData();
+    }
+
+    async function createTask() {
+      const title = document.getElementById("newTaskTitle").value.trim();
+      const info = document.getElementById("newTaskInfo").value.trim();
+      const pay = Number(document.getElementById("newTaskPay").value || 0);
+      if (!title || pay <= 0) {
+        document.getElementById("taskStatus").textContent = "শিরোনাম ও সঠিক টাকা দিন।";
+        return;
+      }
+      const tasks = getStore("shish_tasks", []);
+      tasks.unshift({ id: Date.now(), title, description: info, reward: pay });
+      setStore("shish_tasks", tasks);
+      const sb = getDb();
+      if (sb) await sb.from("tasks").insert([{ title, description: info, reward: pay }]);
+      document.getElementById("newTaskTitle").value = "";
+      document.getElementById("newTaskInfo").value = "";
+      document.getElementById("newTaskPay").value = "";
+      document.getElementById("taskStatus").textContent = "টাস্ক যুক্ত হয়েছে!";
+      refreshData();
+    }
+
+    function drawTasks(list) {
+      const el = document.getElementById("allTasksBox");
+      if (!list.length) { el.innerHTML = "<p>কোনো টাস্ক নেই।</p>"; return; }
+      el.innerHTML = list.map((t, idx) => `
+        <div class="box-item">
+          <div><b>${t.title}</b> — ৳${t.reward}</div>
+          <div>${t.description || ""}</div>
+          <div class="row">
+            <button class="btn-sm no" onclick="removeTask(${idx}, ${t.id || 'null'})">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function removeTask(idx, id) {
+      const tasks = getStore("shish_tasks", []);
+      tasks.splice(idx, 1);
+      setStore("shish_tasks", tasks);
+      const sb = getDb();
+      if (sb && id) await sb.from("tasks").delete().eq("id", id);
+      refreshData();
+    }
+
+    function drawProofs(list) {
+      const el = document.getElementById("allProofsBox");
+      if (!list.length) { el.innerHTML = "<p>কোনো প্রুফ জমা পড়েনি।</p>"; return; }
+      el.innerHTML = list.map((p, idx) => `
+        <div class="box-item">
+          <div><b>টাস্ক:</b> ${p.task_title || "টাস্ক"} | <b>রিওয়ার্ড:</b> ৳${p.reward || 0}</div>
+          <div><b>প্রুফ:</b> ${p.proof_text || p.proof || "-"} | <b>স্ট্যাটাস:</b> ${p.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="proofDecide(${idx}, ${p.id || 'null'}, '${p.user_id || ''}', ${p.reward || 0}, 'approved')">Approve</button>
+            <button class="btn-sm no" onclick="proofDecide(${idx}, ${p.id || 'null'}, '${p.user_id || ''}', 0, 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function proofDecide(idx, id, userId, reward, status) {
+      const proofs = getStore("shish_proofs", []);
+      if (proofs[idx]) { proofs[idx].status = status; setStore("shish_proofs", proofs); }
+      const sb = getDb();
+      if (sb && id) {
+        await sb.from("task_proofs").update({ status }).eq("id", id);
+        if (status === "approved" && userId && reward > 0) {
+          const { data: u } = await sb.from("users").select("balance, total_earned").eq("id", userId).single();
+          if (u) {
+            await sb.from("users").update({
+              balance: Number(u.balance || 0) + Number(reward),
+              total_earned: Number(u.total_earned || 0) + Number(reward)
+            }).eq("id", userId);
+          }
+        }
+      }
+      refreshData();
+    }
+
+    function drawUsers(list) {
+      const el = document.getElementById("allUsersBox");
+      if (!list.length) { el.innerHTML = "<p>কোনো ইউজার ডেটা পাওয়া যায়নি।</p>"; return; }
+      el.innerHTML = list.map(u => `
+        <div class="box-item">
+          <div><b>${u.name || u.full_name || "ইউজার"}</b> (${u.phone || "-"})</div>
+          <div>ব্যালেন্স: <b>৳${u.balance || 0}</b> | পেন্ডিং: <b>৳${u.pending || 0}</b> | মোট আয়: <b>৳${u.total_earned || 0}</b></div>
+          <div>এক্টিভ: ${u.is_active ? "হ্যাঁ" : "না"}</div>
+        </div>
+      `).join("");
+    }
+
+    async function saveConfig() {
+      const cfg = {
+        bkash: document.getElementById("payBkash").value.trim(),
+        nagad: document.getElementById("payNagad").value.trim(),
+        rocket: document.getElementById("payRocket").value.trim(),
+        notice: document.getElementById("topNotice").value.trim()
+      };
+      setStore("shish_cfg", cfg);
+      const sb = getDb();
+      if (sb) await sb.from("site_settings").upsert([{ id: 1, ...cfg }]);
+      document.getElementById("cfgStatus").textContent = "সেটিংস সেভ হয়েছে!";
+    }
+
+    function saveDb() {
+      const u = document.getElementById("dbUrl").value.trim();
+      const k = document.getElementById("dbKey").value.trim();
+      if (!u || !k) {
+        document.getElementById("dbStatus").textContent = "URL এবং Key দুটোই দিন।";
+        return;
+      }
+      localStorage.setItem("shish_sb_url", u);
+      localStorage.setItem("shish_sb_key", k);
+      dbClient = null;
+      document.getElementById("dbStatus").textContent = "কানেক্ট হয়েছে!";
+      refreshData();
+    }
+  </script>
+</body>
+</html>
