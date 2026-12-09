@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Daily Inckam BD</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #fdf4f7; color: #1f1f24; padding-bottom: 40px; }
+    .top { background: linear-gradient(135deg, #c81d5c, #7f0d3b); color: #fff; padding: 16px; display: flex; justify-content: space-between; align-items: center; }
+    .top h1 { font-size: 18px; }
+    .wrap { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+    .card { background: #fff; border: 1px solid #f5dce6; border-radius: 16px; padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(190,24,93,0.05); }
+    .card h2 { font-size: 16px; margin-bottom: 10px; color: #9d174d; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #e2cdd6; border-radius: 10px; margin-bottom: 10px; font-size: 14px; background: #fff; }
+    .btn { background: #be185d; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .ok { background: #15803d; color: #fff; }
+    .no { background: #dc2626; color: #fff; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; }
+    .tab { padding: 8px 12px; border-radius: 10px; border: 1px solid #f0cde0; background: #fff; color: #555; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .tab.active { background: #be185d; color: #fff; border-color: #be185d; }
+    .item { border: 1px solid #f4e2ea; border-radius: 12px; padding: 10px; margin-bottom: 8px; background: #fffafc; font-size: 13px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .hidden { display: none; }
+    .msg { font-size: 13px; margin-top: 6px; color: #be185d; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <h1>অ্যাডমিন প্যানেল</h1>
+    <button class="btn-sm no hidden" id="logoutBtn" onclick="logoutAdmin()">লগআউট</button>
+  </div>
+
+  <div class="wrap">
+    <!-- Login Box -->
+    <div class="card" id="loginCard">
+      <h2>অ্যাডমিন পিন দিন</h2>
+      <input type="password" id="adminPinInput" placeholder="অ্যাডমিন পিন লিখুন" />
+      <button class="btn" style="width:100%" onclick="loginAdmin()">লগইন করুন</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+
+    <!-- Main Admin Panel -->
+    <div class="hidden" id="panelArea">
+      <div class="tabs">
+        <button class="tab active" onclick="showSec('act', this)">এক্টিভ রিকোয়েস্ট</button>
+        <button class="tab" onclick="showSec('wd', this)">উইথড্র</button>
+        <button class="tab" onclick="showSec('tasks', this)">টাস্ক ও প্রুফ</button>
+        <button class="tab" onclick="showSec('users', this)">ইউজারেরা</button>
+        <button class="tab" onclick="showSec('cfg', this)">সেটিংস ও DB</button>
+      </div>
+
+      <!-- Activation Requests -->
+      <div class="card sec" id="sec-act">
+        <h2>১০০ টাকা এক্টিভেশন রিকোয়েস্ট</h2>
+        <div id="actList">লোড হচ্ছে...</div>
+      </div>
+
+      <!-- Withdraw Requests -->
+      <div class="card sec hidden" id="sec-wd">
+        <h2>উইথড্র রিকোয়েস্ট</h2>
+        <div id="wdList">লোড হচ্ছে...</div>
+      </div>
+
+      <!-- Tasks & Proofs -->
+      <div class="card sec hidden" id="sec-tasks">
+        <h2>নতুন টাস্ক যোগ করুন</h2>
+        <input type="text" id="tTitle" placeholder="টাস্কের নাম" />
+        <input type="text" id="tDesc" placeholder="কাজের নিয়ম / লিংক" />
+        <input type="number" id="tReward" placeholder="টাকার পরিমাণ (যেমন: 10)" />
+        <button class="btn" onclick="addTask()">টাস্ক যোগ করুন</button>
+        <div class="msg" id="taskMsg"></div>
+
+        <h2 style="margin-top:16px">বিদ্যমান টাস্কসমূহ</h2>
+        <div id="taskList"></div>
+
+        <h2 style="margin-top:16px">জমা দেওয়া টাস্ক প্রুফ</h2>
+        <div id="proofList"></div>
+      </div>
+
+      <!-- Users -->
+      <div class="card sec hidden" id="sec-users">
+        <h2>সব ইউজার</h2>
+        <div id="userList">লোড হচ্ছে...</div>
+      </div>
+
+      <!-- Settings & Supabase -->
+      <div class="card sec hidden" id="sec-cfg">
+        <h2>পেমেন্ট নম্বর ও নোটিশ</h2>
+        <input type="text" id="cfgBkash" placeholder="bKash নম্বর" />
+        <input type="text" id="cfgNagad" placeholder="Nagad নম্বর" />
+        <input type="text" id="cfgRocket" placeholder="Rocket নম্বর" />
+        <textarea id="cfgNotice" rows="2" placeholder="গুরুত্বপূর্ণ নোটিশ মেসেজ"></textarea>
+        <button class="btn" onclick="saveSiteConfig()">সেটিংস সেভ করুন</button>
+        <div class="msg" id="cfgMsg"></div>
+
+        <h2 style="margin-top:18px">Supabase কানেকশন (ঐচ্ছিক)</h2>
+        <input type="text" id="sbUrl" placeholder="Supabase Project URL (https://xxxx.supabase.co)" />
+        <input type="text" id="sbKey" placeholder="Supabase Anon Key" />
+        <button class="btn" onclick="saveSupabaseConfig()">DB সেভ ও কানেক্ট করুন</button>
+        <div class="msg" id="sbMsg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PIN = "1234"; // প্রয়োজনমতো পিন পরিবর্তন করুন
+    let sb = null;
+
+    function getSbClient() {
+      const url = localStorage.getItem("di_sb_url");
+      const key = localStorage.getItem("di_sb_key");
+      if (url && key && window.supabase) {
+        if (!sb) sb = window.supabase.createClient(url, key);
+        return sb;
+      }
+      return null;
+    }
+
+    function loginAdmin() {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (pin === ADMIN_PIN) {
+        sessionStorage.setItem("di_admin_auth", "1");
+        document.getElementById("loginCard").classList.add("hidden");
+        document.getElementById("panelArea").classList.remove("hidden");
+        document.getElementById("logoutBtn").classList.remove("hidden");
+        loadAll();
+      } else {
+        document.getElementById("loginMsg").textContent = "ভুল পিন! আবার চেষ্টা করুন।";
+      }
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem("di_admin_auth");
+      location.reload();
+    }
+
+    if (sessionStorage.getItem("di_admin_auth") === "1") {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("panelArea").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      setTimeout(loadAll, 200);
+    }
+
+    function showSec(name, btn) {
+      document.querySelectorAll(".sec").forEach(el => el.classList.add("hidden"));
+      document.getElementById("sec-" + name).classList.remove("hidden");
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function readLocal(key, fallback) {
+      try {
+        const v = JSON.parse(localStorage.getItem(key));
+        return v ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writeLocal(key, val) {
+      localStorage.setItem(key, JSON.stringify(val));
+    }
+
+    async function loadAll() {
+      const client = getSbClient();
+      // Load config
+      const cfg = readLocal("di_admin_cfg", { bkash: "", nagad: "", rocket: "", notice: "" });
+      document.getElementById("cfgBkash").value = cfg.bkash || "";
+      document.getElementById("cfgNagad").value = cfg.nagad || "";
+      document.getElementById("cfgRocket").value = cfg.rocket || "";
+      document.getElementById("cfgNotice").value = cfg.notice || "";
+      document.getElementById("sbUrl").value = localStorage.getItem("di_sb_url") || "";
+      document.getElementById("sbKey").value = localStorage.getItem("di_sb_key") || "";
+
+      // Activations
+      let acts = readLocal("di_activations", []);
+      if (client) {
+        const { data } = await client.from("activations").select("*").order("id", { ascending: false });
+        if (data) acts = data;
+      }
+      renderActivations(acts);
+
+      // Withdraws
+      let wds = readLocal("di_withdraws", []);
+      if (client) {
+        const { data } = await client.from("withdraws").select("*").order("id", { ascending: false });
+        if (data) wds = data;
+      }
+      renderWithdraws(wds);
+
+      // Tasks & Proofs
+      let tasks = readLocal("di_tasks", []);
+      let proofs = readLocal("di_proofs", []);
+      if (client) {
+        const tRes = await client.from("tasks").select("*").order("id", { ascending: false });
+        if (tRes.data) tasks = tRes.data;
+        const pRes = await client.from("task_proofs").select("*").order("id", { ascending: false });
+        if (pRes.data) proofs = pRes.data;
+      }
+      renderTasks(tasks);
+      renderProofs(proofs);
+
+      // Users
+      let users = readLocal("di_users", []);
+      if (client) {
+        const uRes = await client.from("users").select("*").order("id", { ascending: false });
+        if (uRes.data) users = uRes.data;
+      }
+      renderUsers(users);
+    }
+
+    function renderActivations(list) {
+      const box = document.getElementById("actList");
+      if (!list.length) { box.innerHTML = "<p>কোনো এক্টিভেশন রিকোয়েস্ট নেই।</p>"; return; }
+      box.innerHTML = list.map((a, i) => `
+        <div class="item">
+          <div><b>ইউজারের নাম:</b> ${a.name || a.user_name || "ইউজার"}</div>
+          <div><b>নম্বর:</b> ${a.phone || a.sender_number || "-"} | <b>TrxID:</b> ${a.trx_id || a.trxId || "-"}</div>
+          <div><b>স্ট্যাটাস:</b> ${a.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="updateAct(${i}, ${a.id || 'null'}, '${a.user_id || ''}', 'approved')">Approve</button>
+            <button class="btn-sm no" onclick="updateAct(${i}, ${a.id || 'null'}, '${a.user_id || ''}', 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function updateAct(idx, id, userId, status) {
+      const client = getSbClient();
+      const list = readLocal("di_activations", []);
+      if (list[idx]) { list[idx].status = status; writeLocal("di_activations", list); }
+      if (client && id) {
+        await client.from("activations").update({ status }).eq("id", id);
+        if (status === "approved" && userId) {
+          await client.from("users").update({ is_active: true }).eq("id", userId);
+        }
+      }
+      loadAll();
+    }
+
+    function renderWithdraws(list) {
+      const box = document.getElementById("wdList");
+      if (!list.length) { box.innerHTML = "<p>কোনো উইথড্র রিকোয়েস্ট নেই।</p>"; return; }
+      box.innerHTML = list.map((w, i) => `
+        <div class="item">
+          <div><b>মাধ্যম:</b> ${w.method || "-"} | <b>পরিমাণ:</b> ৳${w.amount || 0}</div>
+          <div><b>নম্বর:</b> ${w.account || w.phone || "-"} | <b>স্ট্যাটাস:</b> ${w.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="updateWd(${i}, ${w.id || 'null'}, 'approved')">Approve</button>
+            <button class="btn-sm no" onclick="updateWd(${i}, ${w.id || 'null'}, 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function updateWd(idx, id, status) {
+      const client = getSbClient();
+      const list = readLocal("di_withdraws", []);
+      if (list[idx]) { list[idx].status = status; writeLocal("di_withdraws", list); }
+      if (client && id) {
+        await client.from("withdraws").update({ status }).eq("id", id);
+      }
+      loadAll();
+    }
+
+    async function addTask() {
+      const title = document.getElementById("tTitle").value.trim();
+      const desc = document.getElementById("tDesc").value.trim();
+      const reward = Number(document.getElementById("tReward").value || 0);
+      if (!title || reward <= 0) {
+        document.getElementById("taskMsg").textContent = "টাস্কের নাম ও সঠিক টাকা দিন।";
+        return;
+      }
+      const client = getSbClient();
+      const tasks = readLocal("di_tasks", []);
+      const newTask = { id: Date.now(), title, description: desc, reward };
+      tasks.unshift(newTask);
+      writeLocal("di_tasks", tasks);
+      if (client) {
+        await client.from("tasks").insert([{ title, description: desc, reward }]);
+      }
+      document.getElementById("tTitle").value = "";
+      document.getElementById("tDesc").value = "";
+      document.getElementById("tReward").value = "";
+      document.getElementById("taskMsg").textContent = "টাস্ক যোগ হয়েছে!";
+      loadAll();
+    }
+
+    function renderTasks(tasks) {
+      const box = document.getElementById("taskList");
+      if (!tasks.length) { box.innerHTML = "<p>কোনো টাস্ক নেই।</p>"; return; }
+      box.innerHTML = tasks.map((t, i) => `
+        <div class="item">
+          <div><b>${t.title}</b> — ৳${t.reward}</div>
+          <div>${t.description || ""}</div>
+          <div class="row">
+            <button class="btn-sm no" onclick="delTask(${i}, ${t.id || 'null'})">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function delTask(idx, id) {
+      const client = getSbClient();
+      const tasks = readLocal("di_tasks", []);
+      tasks.splice(idx, 1);
+      writeLocal("di_tasks", tasks);
+      if (client && id) {
+        await client.from("tasks").delete().eq("id", id);
+      }
+      loadAll();
+    }
+
+    function renderProofs(proofs) {
+      const box = document.getElementById("proofList");
+      if (!proofs.length) { box.innerHTML = "<p>কোনো প্রুফ জমা পড়েনি।</p>"; return; }
+      box.innerHTML = proofs.map((p, i) => `
+        <div class="item">
+          <div><b>টাস্ক:</b> ${p.task_title || "টাস্ক"} | <b>রিওয়ার্ড:</b> ৳${p.reward || 0}</div>
+          <div><b>প্রুফ:</b> ${p.proof_text || p.proof || "-"} | <b>স্ট্যাটাস:</b> ${p.status || "pending"}</div>
+          <div class="row">
+            <button class="btn-sm ok" onclick="updateProof(${i}, ${p.id || 'null'}, '${p.user_id || ''}', ${p.reward || 0}, 'approved')">Approve & Add</button>
+            <button class="btn-sm no" onclick="updateProof(${i}, ${p.id || 'null'}, '${p.user_id || ''}', 0, 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function updateProof(idx, id, userId, reward, status) {
+      const client = getSbClient();
+      const proofs = readLocal("di_proofs", []);
+      if (proofs[idx]) { proofs[idx].status = status; writeLocal("di_proofs", proofs); }
+      if (client && id) {
+        await client.from("task_proofs").update({ status }).eq("id", id);
+        if (status === "approved" && userId && reward > 0) {
+          const { data: u } = await client.from("users").select("balance, total_earned").eq("id", userId).single();
+          if (u) {
+            await client.from("users").update({
+              balance: Number(u.balance || 0) + Number(reward),
+              total_earned: Number(u.total_earned || 0) + Number(reward)
+            }).eq("id", userId);
+          }
+        }
+      }
+      loadAll();
+    }
+
+    function renderUsers(users) {
+      const box = document.getElementById("userList");
+      if (!users.length) { box.innerHTML = "<p>কোনো ইউজার ডেটা পাওয়া যায়নি।</p>"; return; }
+      box.innerHTML = users.map(u => `
+        <div class="item">
+          <div><b>${u.name || u.full_name || "ইউজার"}</b> (${u.phone || "-"})</div>
+          <div>ব্যালেন্স: <b>৳${u.balance || 0}</b> | এক্টিভ: ${u.is_active ? "হ্যাঁ" : "না"}</div>
+        </div>
+      `).join("");
+    }
+
+    async function saveSiteConfig() {
+      const cfg = {
+        bkash: document.getElementById("cfgBkash").value.trim(),
+        nagad: document.getElementById("cfgNagad").value.trim(),
+        rocket: document.getElementById("cfgRocket").value.trim(),
+        notice: document.getElementById("cfgNotice").value.trim()
+      };
+      writeLocal("di_admin_cfg", cfg);
+      const client = getSbClient();
+      if (client) {
+        await client.from("site_settings").upsert([{ id: 1, ...cfg }]);
+      }
+      document.getElementById("cfgMsg").textContent = "সেটিংস সেভ হয়েছে!";
+    }
+
+    function saveSupabaseConfig() {
+      const url = document.getElementById("sbUrl").value.trim();
+      const key = document.getElementById("sbKey").value.trim();
+      if (!url || !key) {
+        document.getElementById("sbMsg").textContent = "URL এবং Key দুটোই দিন।";
+        return;
+      }
+      localStorage.setItem("di_sb_url", url);
+      localStorage.setItem("di_sb_key", key);
+      sb = null;
+      document.getElementById("sbMsg").textContent = "Supabase কানেক্ট হয়েছে! ডেটা লোড হচ্ছে...";
+      loadAll();
+    }
+  </script>
+</body>
+</html>
